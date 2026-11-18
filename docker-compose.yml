@@ -1,0 +1,53 @@
+# our DNS lab, start with: docker compose up -d --build
+#
+#   your laptop --(port 5353)--> resolver (172.28.0.20) <--> unbound (172.28.0.10)
+#                                                              ^ netem shapes this link
+#   fake (172.28.0.30) only runs with: docker compose --profile attack up fake
+
+services:
+  unbound:
+    build: ./lab
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.10
+
+  netem:
+    # uses the same network as unbound so tc here slows down unbound
+    image: nicolaka/netshoot
+    network_mode: "service:unbound"
+    cap_add: [NET_ADMIN]
+    command: sleep infinity
+    depends_on: [unbound]
+
+  resolver:
+    build: .
+    command: python -u -m resolver.main
+    environment:
+      UPSTREAM_IP: 172.28.0.10
+      TRANSPORT: udp            # udp or dot
+    volumes:
+      - ./resolver:/app/resolver
+      - ./logs:/app/logs
+    ports:
+      - "5353:5353/udp"
+      - "5353:5353/tcp"
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.20
+    depends_on: [unbound]
+
+  fake:
+    build: .
+    command: python -u tests/fake_server.py
+    volumes:
+      - ./tests:/app/tests
+    profiles: ["attack"]
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.30
+
+networks:
+  labnet:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
