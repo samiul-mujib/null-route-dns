@@ -10,10 +10,11 @@ throws away fake replies.
 ## Setup (do this once)
 
 You need:
-- Docker Desktop (on Windows it sets up WSL2 for you, restart when it asks)
-- Git
-- Python 3.11 or newer, then run `pip install dnspython pytest`
-- dig (already on Mac/Linux, Windows people can use the netem container, see below)
+
+* Docker Desktop (on Windows it sets up WSL2 for you, restart when it asks)
+* Git
+* Python 3.11 or newer, then run `pip install dnspython pytest`
+* dig (already on Mac/Linux, Windows people can use the netem container, see below)
 
 ## Starting the lab
 
@@ -26,7 +27,7 @@ docker compose up -d --build
 Then check it works:
 
 ```bash
-dig @127.0.0.1 -p 5353 test.lab                               # Mac/Linux
+dig @127.0.0.1 -p 5300 test.lab                               # Mac/Linux
 docker compose exec netem dig @172.28.0.20 -p 5353 test.lab   # Windows (works for everyone)
 ```
 
@@ -50,18 +51,18 @@ Windows: run the .sh scripts from Git Bash.
 
 ## Test names in our zone (lab/unbound.conf)
 
-- `test.lab` - A record, TTL 300, normal lookups and cache test
-- `short.lab` - A record, TTL 10, for the TTL expiry test
-- `big.lab` - TXT, around 3 KB, too big for UDP so it should go to TCP
-- `nope.lab` - doesn't exist, should give NXDOMAIN
-- `w1.lab` to `w50.lab` - lots of names for cache hit rate and parallel tests
+* `test.lab` - A record, TTL 300, normal lookups and cache test
+* `short.lab` - A record, TTL 10, for the TTL expiry test
+* `big.lab` - TXT, around 3 KB, too big for UDP so it should go to TCP
+* `nope.lab` - doesn't exist, should give NXDOMAIN
+* `w1.lab` to `w50.lab` - lots of names for cache hit rate and parallel tests
 
 ## Who does what
 
-- Sami - `listener.py`, `main.py`, `config.py` (done: UDP/TCP listener and the whole lookup flow)
-- Zoya - `cache.py` (basic get/put done, need expiry, stale answers, lock)
-- Ugo - `upstream.py`, `validate.py`, `tests/fake_server.py` (UDP works, need TCP fallback, DoT, the 5 checks)
-- Bradley - `logger.py`, `tests/client.py`, `scripts/`, lab files (basic stuff done, need the experiments and charts)
+* Sami - `listener.py`, `main.py`, `config.py` (done: UDP/TCP listener and the whole lookup flow)
+* Zoya - `cache.py` (basic get/put done, need expiry, stale answers, lock)
+* Ugo - `upstream.py`, `validate.py`, `tests/fake\_server.py` (UDP works, need TCP fallback, DoT, the 5 checks)
+* Bradley - `logger.py`, `tests/client.py`, `scripts/`, lab files (basic stuff done, need the experiments and charts)
 
 Your TODO list is at the top of your file.
 
@@ -69,9 +70,9 @@ Please don't change these function names without telling the group chat,
 main.py uses them:
 
 ```python
-cache.get(name, qtype)              # -> (reply, ttl_left) or None
+cache.get(name, qtype)              # -> (reply, ttl\_left) or None
 cache.put(name, qtype, reply, ttl)
-cache.get_stale(name, qtype)        # -> reply or None
+cache.get\_stale(name, qtype)        # -> reply or None
 upstream.query(name, qtype)         # -> (reply, info) or raises UpstreamTimeout
 validate.check(query, data, addr)   # -> (True, "ok") or (False, "reason")
 logger.log(record)
@@ -84,3 +85,4 @@ logger.log(record)
 3. Someone else reviews it before merging.
 4. Run `python -m pytest -q` before you make a pull request.
 5. Don't push the logs folder.
+

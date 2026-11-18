@@ -29,8 +29,8 @@ services:
       - ./resolver:/app/resolver
       - ./logs:/app/logs
     ports:
-      - "5353:5353/udp"
-      - "5353:5353/tcp"
+      - "5300:5353/udp"
+      - "5300:5353/tcp"
     networks:
       labnet:
         ipv4_address: 172.28.0.20

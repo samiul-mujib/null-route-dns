@@ -33,7 +33,7 @@ def main():
     p.add_argument("--type", default="A")
     p.add_argument("-n", type=int, default=3, help="how many lookups")
     p.add_argument("--server", default="127.0.0.1")
-    p.add_argument("--port", type=int, default=5353)
+    p.add_argument("--port", type=int, default=5300)
     p.add_argument("--tcp", action="store_true")
     p.add_argument("--csv", help="append results to this CSV file")
     args = p.parse_args()
