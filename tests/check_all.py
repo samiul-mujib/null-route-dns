@@ -1,7 +1,7 @@
 # check_all.py - Sami
 # Quick health check for the whole resolver. Run it after every merge:
-#   python tests/check_all.py            -> all checks (takes about 15 s)
-#   python tests/check_all.py --quick    -> skips the 11 s TTL expiry wait
+# python tests/check_all.py            -> all checks (takes about 15 s)
+# python tests/check_all.py --quick    -> skips the 11 s TTL expiry wait
 # The lab has to be running first (docker compose up -d).
 # Some checks will FAIL until everyone's part is done, that's expected.
 import argparse
