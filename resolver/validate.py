@@ -25,37 +25,38 @@ def check(query, data, addr):
     if addr != expected_addr:
         return False, "wrong_source"
     #checking the transaction ID
-    if reply.id != queary.id:
+    if reply.id != query.id:
         return False, "wrong_id"
     #checking that the response contains the opriginal DNS question
-    if len(reply.question) != len(queary.question):
+    if len(reply.question) != len(query.question):
         return False, "wrong_question"
     for expected, actual in zip(query.question, reply.question):
         if (expected.name != actual.name or
-           expexted.rdtype != actual.rdtype or
+           expected.rdtype != actual.rdtype or
            expected.rdclass != actual.rdclass):
                return False, "wrong_question"
 
-        if not (reply.flags & dns.flags.QR):
-            return False, "not_response"
+    if not (reply.flags & dns.flags.QR):
+        return False, "not_response"
             
         #check that the answer records belong to therequested domain 
-        if len(query.question) != 1:
-            return False, "invalid_question_count"
+    if len(query.question) != 1:
+        return False, "invalid_question_count"
         question = query.question[0]
+        
         # empty answers are valid for no data responses
-        if not reply.answer:
-            return True, "ok"
+    if not reply.answer:
+        return True, "ok"
         # Track the original domain and any legitimate CNAME targets
-        reachable = {question.name}
-        cname_rrsets = [
-            rrset for rrset in reply.answer
-            if rrset.rdtype == dns.rdatatype.CNAME
+    reachable = {question.name}
+    cname_rrsets = [
+        rrset for rrset in reply.answer
+        if rrset.rdtype == dns.rdatatype.CNAME
             ]
-        processed = set()
+    processed = set()
 
         # Follow the CNAME chain
-        while True:
+    while True:
             progress = False
             for rrset in cname_rrsets:
                 if rrset.name in reachable and rrset.name not in processed:
