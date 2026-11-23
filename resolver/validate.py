@@ -42,7 +42,7 @@ def check(query, data, addr):
         #check that the answer records belong to therequested domain 
     if len(query.question) != 1:
         return False, "invalid_question_count"
-        question = query.question[0]
+    question = query.question[0]
         
         # empty answers are valid for no data responses
     if not reply.answer:
@@ -85,7 +85,7 @@ def check(query, data, addr):
             if rrset.rdclass != question.rdclass:
                 return False, "wrong_answer_class"
                 
-             if rrset.rdtype == dns.rdatatype.CNAME:
+            if rrset.rdtype == dns.rdatatype.CNAME:
                 if rrset.name not in processed:
                      return False, "unrelated_answer"
                 
