@@ -80,7 +80,7 @@ def check(query, data, addr):
                     break
                 
          # Check every answer record
-        for rrset in reply.answer:
+    for rrset in reply.answer:
                 
             if rrset.rdclass != question.rdclass:
                 return False, "wrong_answer_class"
@@ -89,7 +89,7 @@ def check(query, data, addr):
                 if rrset.name not in processed:
                      return False, "unrelated_answer"
                 
-             elif (rrset.name not in reachable or
+            elif (rrset.name not in reachable or
                     rrset.rdtype != question.rdtype):
                  return False, "unrelated_answer"
 
