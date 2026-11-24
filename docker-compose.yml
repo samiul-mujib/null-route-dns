@@ -24,10 +24,11 @@ services:
     command: python -u -m resolver.main
     environment:
       UPSTREAM_IP: 172.28.0.10
-      TRANSPORT: udp            # udp or dot
+      TRANSPORT: dot            # udp or dot
     volumes:
       - ./resolver:/app/resolver
       - ./logs:/app/logs
+      - ./lab/server.pem:/app/server.pem:ro
     ports:
       - "5300:5353/udp"
       - "5300:5353/tcp"
