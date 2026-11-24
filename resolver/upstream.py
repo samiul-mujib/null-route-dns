@@ -66,4 +66,4 @@ def _udp_once(msg, info):
                 return dns.message.from_wire(data)
             info["rejected"] += 1
             info.setdefault("reject_reasons", []).append(reason)
-            # fake or broken packet, ignore it and keep waiting for the real one
+            # fake/broken packet, ignore it and keep waiting for the real one
