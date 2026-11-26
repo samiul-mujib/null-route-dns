@@ -24,7 +24,7 @@ services:
     command: python -u -m resolver.main
     environment:
       UPSTREAM_IP: 172.28.0.10
-      TRANSPORT: dot            # udp or dot
+      TRANSPORT: ${TRANSPORT:-dot}   # udp or dot (run_all.sh picks one per experiment)
     volumes:
       - ./resolver:/app/resolver
       - ./logs:/app/logs

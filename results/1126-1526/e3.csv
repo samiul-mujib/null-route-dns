@@ -1,0 +1,2 @@
+condition,run,transport,name,n,ms,rcode,ttl,answers
+wifi,1,udp,big.lab,1,68.26,NOERROR,300,12

@@ -1,0 +1,5 @@
+condition,run,transport,at_s,name,n,ms,rcode,ttl,answers
+wifi,1,udp,0,short.lab,1,28.43,NOERROR,10,1
+wifi,1,udp,5,short.lab,1,14.94,NOERROR,4,1
+wifi,1,udp,8,short.lab,1,17.49,NOERROR,2,1
+wifi,1,udp,12,short.lab,1,29.27,NOERROR,10,1

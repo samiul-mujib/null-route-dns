@@ -1,4 +1,3 @@
-
 # client.py - Bradley
 # Sends queries to our resolver and prints how long each one took.
 #
@@ -7,8 +6,11 @@
 # python tests/client.py test.lab -n 10 --tcp
 # python tests/client.py w1.lab --csv results/e1.csv
 # python tests/client.py w1.lab w2.lab -n 10 --workers 10
+# python tests/client.py w1.lab --csv results/e4.csv --tag transport=udp --tag run=1
 #
 # Supports lists of names (E1) and parallel queries (E5).
+# --tag adds extra columns to the CSV so we can tell runs apart (Sami, Nov 26).
+# A lookup that times out is saved as TIMEOUT instead of crashing (Sami, Nov 26).
 
 import argparse
 import csv
@@ -37,26 +39,43 @@ def lookup(name, server, port, use_tcp, qtype="A"):
     return ms, dns.rcode.to_text(r.rcode()), ttl, answers
 
 
-def run_query(task, args):
+def run_query(task, args, tags):
     name, number = task
 
-    ms, rcode, ttl, answers = lookup(
-        name,
-        args.server,
-        args.port,
-        args.tcp,
-        args.type
-    )
+    try:
+        ms, rcode, ttl, answers = lookup(
+            name,
+            args.server,
+            args.port,
+            args.tcp,
+            args.type
+        )
+        ms = round(ms, 2)
+    except Exception as err:
+        # timeout or connection error: save it and keep going
+        ms, rcode, ttl, answers = None, "TIMEOUT", None, []
+        print(f"{name} lookup {number}: failed ({err.__class__.__name__})")
 
-    row = {
+    row = dict(tags)
+    row.update({
         "name": name,
         "n": number,
-        "ms": round(ms, 2),
+        "ms": ms,
         "rcode": rcode,
-        "ttl": ttl
-    }
+        "ttl": ttl,
+        "answers": len(answers)
+    })
 
     return row, answers
+
+
+def parse_tags(tag_list):
+    # "--tag condition=wifi --tag run=2" -> {"condition": "wifi", "run": "2"}
+    tags = {}
+    for tag in tag_list:
+        key, _, value = tag.partition("=")
+        tags[key] = value
+    return tags
 
 
 def main():
@@ -71,11 +90,15 @@ def main():
     p.add_argument("--port", type=int, default=5300)
     p.add_argument("--tcp", action="store_true")
     p.add_argument("--csv", help="append results to this CSV file")
+    p.add_argument("--tag", action="append", default=[],
+                   help="extra CSV column, like condition=wifi (can repeat)")
 
     args = p.parse_args()
 
     if args.n < 1 or args.workers < 1:
         p.error("-n and --workers must be at least 1")
+
+    tags = parse_tags(args.tag)
 
     tasks = [
         (name, i + 1)
@@ -86,15 +109,16 @@ def main():
     rows = []
 
     with ThreadPoolExecutor(max_workers=args.workers) as executor:
-        results = executor.map(lambda task: run_query(task, args), tasks)
+        results = executor.map(lambda task: run_query(task, args, tags), tasks)
 
         for row, answers in results:
-            print(
-                f"{row['name']} lookup {row['n']}: "
-                f"{row['ms']:7.2f} ms  "
-                f"{row['rcode']:8}  "
-                f"ttl={row['ttl']}  {answers[:2]}"
-            )
+            if row["ms"] is not None:
+                print(
+                    f"{row['name']} lookup {row['n']}: "
+                    f"{row['ms']:7.2f} ms  "
+                    f"{row['rcode']:8}  "
+                    f"ttl={row['ttl']}  {answers[:2]}"
+                )
             rows.append(row)
 
     if args.csv and rows:

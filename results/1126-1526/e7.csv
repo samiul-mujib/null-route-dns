@@ -1,0 +1,3 @@
+condition,run,transport,step,name,n,ms,rcode,ttl,answers
+wifi,1,udp,before,short.lab,1,30.7,NOERROR,10,1
+wifi,1,udp,outage,short.lab,1,4024.28,NOERROR,30,1
