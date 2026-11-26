@@ -1,6 +1,6 @@
 # validate.py - Ugo
 # Decides if a reply from upstream is real. Returns (True, "ok") or (False, reason).
-# Right now it only checks that the packet can be parsed.
+
 #
 # TODO Ugo - our 5 checks:
 #   1. it came from Unbound's IP and port
