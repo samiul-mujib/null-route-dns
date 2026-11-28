@@ -34,13 +34,12 @@ def create_fake_reply(query):
         reply.id = (query.id + 1) % 65536
 
     elif FAKE_MODE == "wrong_question":
-        # changes the requested domain in the response question.
+                # build a reply for a different name, but keep the same ID
         original = query.question[0]
-        reply.question[0] = dns.message.Question(
-            dns.name.from_text("wrong.example."),
-            original.rdtype,
-            original.rdclass
-        )
+        other = dns.message.make_query("wrong.example.", original.rdtype)
+        other.id = query.id
+        reply = dns.message.make_response(other)
+        
 
     elif FAKE_MODE == "malformed":
         # malformed bytes are sent separately in the server loop.

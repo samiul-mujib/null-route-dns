@@ -99,6 +99,7 @@ def handle_query(data, client_transport):
                 cache.put(name, qtype, reply, ttl)
             response = build_response(query, reply, ttl)
         except upstream.UpstreamTimeout as err:
+            record.update(getattr(err, "info", {}))
             record.update(upstream_error=str(err))
             # 5. Stale answer (extension)
             stale = cache.get_stale(name, qtype)

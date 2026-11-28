@@ -77,9 +77,11 @@ def query(name, qtype):
             except Exception as exc:
                 info.setdefault("dot_errors", []).append(str(exc))
 
-        raise UpstreamTimeout(
+        err = UpstreamTimeout(
             f"no valid DoT reply after {config.RETRIES + 1} tries"
         )
+        err.info = info  # so the log still shows how many fakes were rejected
+        raise err
 
     for attempt in range(config.RETRIES + 1):
         info["retries"] = attempt
@@ -116,7 +118,9 @@ def query(name, qtype):
             else:
                return reply, info
 
-    raise UpstreamTimeout(f"no valid reply after {config.RETRIES + 1} tries")
+    err = UpstreamTimeout(f"no valid reply after {config.RETRIES + 1} tries")
+    err.info = info  # so the log still shows how many fakes were rejected
+    raise err
 
 
 def _udp_once(msg, info):

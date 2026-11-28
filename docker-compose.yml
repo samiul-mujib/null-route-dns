@@ -23,7 +23,7 @@ services:
     build: .
     command: python -u -m resolver.main
     environment:
-      UPSTREAM_IP: 172.28.0.10
+      UPSTREAM_IP: ${UPSTREAM_IP:-172.28.0.10}
       TRANSPORT: ${TRANSPORT:-dot}   # udp or dot (run_all.sh picks one per experiment)
     volumes:
       - ./resolver:/app/resolver
@@ -40,6 +40,8 @@ services:
   fake:
     build: .
     command: python -u tests/fake_server.py
+    environment:
+      FAKE_MODE: ${FAKE_MODE:-wrong_id}
     volumes:
       - ./tests:/app/tests
     profiles: ["attack"]

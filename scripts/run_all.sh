@@ -21,6 +21,7 @@
 #  - E2 waits by the clock instead of fixed sleeps.
 #  - One warm-up lookup after every resolver restart (the first lookup
 #    after a restart is slower because of ARP).
+#  - E6 added (Nov 28): all 5 fake reply types from fake_server.py.
 
 conditions="${1:-fast wifi cellular}"
 runs="${2:-3}"
@@ -55,6 +56,7 @@ wait_until() {
 }
 
 cleanup() {
+    docker compose --profile attack stop fake >/dev/null 2>&1
     ./scripts/netem.sh off >/dev/null 2>&1
     docker compose up -d --force-recreate resolver >/dev/null 2>&1   # back to the default transport
     echo "Network back to normal, resolver back to default."
@@ -110,8 +112,7 @@ for condition in $conditions; do
         python tests/client.py "${names[@]}" -n 1 --workers 50 "${tags[@]}" --tag transport=udp \
             --csv "$out/e5.csv" > /dev/null
 
-        # E6: fake replies - waiting for Ugo's fake_server.py
-        echo "E6: skipped (fake_server.py not done yet)"
+        # E6: fake replies - runs once at the end (the fake server isn't behind netem)
 
         # E7: Unbound unreachable - should get a stale answer instead of SERVFAIL
         echo "E7: outage"
@@ -128,6 +129,30 @@ for condition in $conditions; do
     done
 done
 
+# E6: fake replies (Ugo's fake_server.py)
+# The resolver is pointed at the fake server (172.28.0.30) over plain UDP.
+# Every reply it gets is fake, so each lookup should end in SERVFAIL after
+# about 4 s, and the log shows how many fakes were rejected and why.
+# The fake server isn't behind netem, so this runs once, not per condition.
+./scripts/netem.sh off > /dev/null
+: > logs/resolver.jsonl 2>/dev/null
+echo "===================================="
+echo "E6: fake replies"
+echo "===================================="
+for mode in wrong_id wrong_question malformed unrelated wrong_source; do
+    echo "attack: $mode"
+    FAKE_MODE="$mode" docker compose --profile attack up -d --force-recreate fake >/dev/null 2>&1
+    UPSTREAM_IP=172.28.0.30 TRANSPORT=udp docker compose up -d --force-recreate resolver >/dev/null 2>&1
+    sleep 3
+    python tests/client.py test.lab w1.lab w2.lab -n 1 --tag "attack=$mode" --csv "$out/e6.csv"
+done
+docker compose --profile attack stop fake >/dev/null 2>&1
+
+# back to the real server: a normal lookup should still work fine
+echo "attack: none (back to Unbound)"
+fresh_resolver udp
+python tests/client.py w3.lab -n 1 --tag "attack=none" --csv "$out/e6.csv"
+cp logs/resolver.jsonl "$out/logs/e6.jsonl" 2>/dev/null
+
 echo
 echo "Done. Results are in $out"
-echo "E6 was skipped because fake_server.py isn't finished yet."
