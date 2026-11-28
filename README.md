@@ -3,9 +3,10 @@
 CSC 4220 project (Option 2: Private and Secure DNS Resolver)
 Team: Sami, Zoya, Ugo, Bradley
 
-Our resolver gets DNS queries, caches answers, asks our own Unbound server
-(plain DNS or DNS over TLS), switches to TCP when the reply is too big, and
-throws away fake replies.
+Our resolver gets DNS queries over UDP and TCP, caches answers until their TTL
+runs out, asks our own Unbound server (plain DNS or DNS over TLS), switches to
+TCP when a reply is too big, and throws away fake replies. If Unbound is down,
+it can answer with a recently expired answer instead of failing (our extension).
 
 ## Setup (do this once)
 
@@ -34,6 +35,27 @@ docker compose exec netem dig @172.28.0.20 -p 5353 test.lab   # Windows (works f
 You should get `test.lab. 300 IN A 10.0.0.1`. If you run it again it should be
 faster because it comes from our cache.
 
+Ports: on your laptop the resolver is on **5300** (5353 is often taken by mDNS
+on Windows). Inside the Docker network it's still 5353.
+
+## The lab
+
+| Container | IP | What it does |
+| --- | --- | --- |
+| `unbound` | 172.28.0.10 | our DNS server for the zone `lab.` (port 53, DoT on 853) |
+| `resolver` | 172.28.0.20 | our Python resolver (port 5353, 5300 on the laptop) |
+| `netem` | shares unbound's network | adds delay / loss to Unbound's traffic |
+| `fake` | 172.28.0.30 | fake DNS server for the security test (only with `--profile attack`) |
+
+Settings you can change when starting the resolver (defaults in brackets):
+
+* `TRANSPORT` - `udp` or `dot` [dot]
+* `UPSTREAM_IP` - which server the resolver asks [172.28.0.10 = Unbound]
+* `FAKE_MODE` - attack the fake server uses: `wrong_id`, `wrong_question`,
+  `malformed`, `unrelated`, `wrong_source` [wrong_id]
+
+Example: `TRANSPORT=udp docker compose up -d resolver`
+
 ## Commands we use a lot
 
 ```bash
@@ -42,12 +64,46 @@ docker compose restart resolver       # after you change python code
 docker compose logs -f resolver       # see the log lines
 ./scripts/netem.sh wifi               # fast / wifi / cellular / outage / off
 python tests/client.py test.lab -n 3  # test client
-python -m pytest -q                   # unit tests
-docker compose --profile attack up fake   # fake reply test
+python tests/check_all.py             # quick health check (7 checks)
+python -m pytest -q                   # unit tests (26)
 docker compose down                   # stop everything
 ```
 
 Windows: run the .sh scripts from Git Bash.
+
+## Testing
+
+* `python tests/check_all.py` - 7 checks against the running lab (normal lookup,
+  cache, NXDOMAIN, TCP, 50 at once, big.lab over TCP, TTL expiry). Add `--quick`
+  to skip the 11 s expiry wait. Should say **7 of 7 passed**.
+* `python -m pytest -q` - 26 unit tests: cache (`tests/test_cache.py`) and the
+  reply checks fed with fake replies (`tests/test_validate.py`).
+
+## Running the experiments
+
+```bash
+./scripts/run_all.sh              # everything, about 25-30 min
+./scripts/run_all.sh wifi 1       # one condition, one run (quick try)
+```
+
+It runs E1-E5 and E7 three times under each network condition (fast, wifi,
+cellular), then E6 (fake replies) once at the end. Results go to a new folder
+`results/<date-time>/` with one CSV per experiment and the resolver logs.
+
+| | Experiment | What it shows |
+| --- | --- | --- |
+| E1 | Cache | 50 names asked twice: miss vs hit, hit rate |
+| E2 | TTL expiry | short.lab (TTL 10) asked at 0, 5, 8, 12 s |
+| E3 | TCP fallback | big.lab (~3 KB) retried over TCP |
+| E4 | Plain vs DoT | 10 uncached names over udp and over dot |
+| E5 | Concurrency | 50 lookups at the same time |
+| E6 | Fake replies | all 5 attack types rejected (resolver pointed at the fake server) |
+| E7 | Outage | stale answer while Unbound is unreachable |
+
+Our final results are in `results/1128-0035/`.
+
+Tip: TTL 300 in a result means the answer came from Unbound (cache miss), a
+lower TTL means it came from our cache.
 
 ## Test names in our zone (lab/unbound.conf)
 
@@ -57,32 +113,33 @@ Windows: run the .sh scripts from Git Bash.
 * `nope.lab` - doesn't exist, should give NXDOMAIN
 * `w1.lab` to `w50.lab` - lots of names for cache hit rate and parallel tests
 
-## Who does what
+## Who did what
 
-* Sami - `listener.py`, `main.py`, `config.py` (done: UDP/TCP listener and the whole lookup flow)
-* Zoya - `cache.py` (basic get/put done, need expiry, stale answers, lock)
-* Ugo - `upstream.py`, `validate.py`, `tests/fake\_server.py` (UDP works, need TCP fallback, DoT, the 5 checks)
-* Bradley - `logger.py`, `tests/client.py`, `scripts/`, lab files (basic stuff done, need the experiments and charts)
+* Sami - `listener.py`, `main.py`, `config.py` (UDP/TCP listener, the lookup flow,
+  putting everything together), repo and lab setup, `check_all.py`,
+  `test_validate.py`, fixes to `run_all.sh` / `client.py`, E6 setup
+* Zoya - `cache.py` (TTL expiry, thread lock, stale answers for the extension),
+  `test_cache.py`
+* Ugo - `upstream.py` (UDP, TCP fallback, DNS over TLS with certificate check),
+  `validate.py` (the 5 reply checks), `fake_server.py`
+* Bradley - `logger.py`, `client.py` (name lists, parallel queries), `scripts/`
+  (`netem.sh`, `run_all.sh`), DoT certificate setup in the lab
 
-Your TODO list is at the top of your file.
-
-Please don't change these function names without telling the group chat,
-main.py uses them:
+These function names connect our modules (`main.py` uses them):
 
 ```python
-cache.get(name, qtype)              # -> (reply, ttl\_left) or None
+cache.get(name, qtype)              # -> (reply, ttl_left) or None
 cache.put(name, qtype, reply, ttl)
-cache.get\_stale(name, qtype)        # -> reply or None
+cache.get_stale(name, qtype)        # -> reply or None
 upstream.query(name, qtype)         # -> (reply, info) or raises UpstreamTimeout
 validate.check(query, data, addr)   # -> (True, "ok") or (False, "reason")
 logger.log(record)
 ```
 
-## Rules
+## Rules we used
 
 1. Keep `main` working.
 2. Use your own branch (like `zoya/cache`) and make a pull request.
 3. Someone else reviews it before merging.
-4. Run `python -m pytest -q` before you make a pull request.
+4. Run `python tests/check_all.py` and `python -m pytest -q` before you push.
 5. Don't push the logs folder.
-
