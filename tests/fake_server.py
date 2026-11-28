@@ -30,11 +30,11 @@ def create_fake_reply(query):
     reply = dns.message.make_response(query)
 
     if FAKE_MODE == "wrong_id":
-        # Change the transaction ID.
+        # change the transaction ID.
         reply.id = (query.id + 1) % 65536
 
     elif FAKE_MODE == "wrong_question":
-        # Change the requested domain in the response question.
+        # changes the requested domain in the response question.
         original = query.question[0]
         reply.question[0] = dns.message.Question(
             dns.name.from_text("wrong.example."),
@@ -43,11 +43,11 @@ def create_fake_reply(query):
         )
 
     elif FAKE_MODE == "malformed":
-        # Malformed bytes are sent separately in the server loop.
+        # malformed bytes are sent separately in the server loop.
         return b"\x01\x02\x03\x04\x05"
 
     elif FAKE_MODE == "unrelated":
-        # Add an answer for a completely different domain.
+        # add an answer for a completely different domain.
         unrelated = dns.rrset.from_text(
             "unrelated.example.",
             60,
@@ -58,8 +58,8 @@ def create_fake_reply(query):
         reply.answer.append(unrelated)
 
     elif FAKE_MODE == "wrong_source":
-        # The response itself is valid.
-        # The server loop will send it from the wrong source port.
+        # the response itself is valid.
+        # the server loop will send it from the wrong source port.
         pass
 
     else:
