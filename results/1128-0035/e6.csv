@@ -1,0 +1,17 @@
+attack,name,n,ms,rcode,ttl,answers
+wrong_id,test.lab,1,4016.94,SERVFAIL,,0
+wrong_id,w1.lab,1,4015.82,SERVFAIL,,0
+wrong_id,w2.lab,1,4014.43,SERVFAIL,,0
+wrong_question,test.lab,1,4017.05,SERVFAIL,,0
+wrong_question,w1.lab,1,4014.85,SERVFAIL,,0
+wrong_question,w2.lab,1,4014.98,SERVFAIL,,0
+malformed,test.lab,1,4016.39,SERVFAIL,,0
+malformed,w1.lab,1,4014.62,SERVFAIL,,0
+malformed,w2.lab,1,4015.94,SERVFAIL,,0
+unrelated,test.lab,1,4017.19,SERVFAIL,,0
+unrelated,w1.lab,1,4013.92,SERVFAIL,,0
+unrelated,w2.lab,1,4026.43,SERVFAIL,,0
+wrong_source,test.lab,1,4016.28,SERVFAIL,,0
+wrong_source,w1.lab,1,4015.8,SERVFAIL,,0
+wrong_source,w2.lab,1,4017.4,SERVFAIL,,0
+none,w3.lab,1,13.74,NOERROR,300,1

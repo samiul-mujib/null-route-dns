@@ -1,0 +1,10 @@
+condition,run,transport,name,n,ms,rcode,ttl,answers
+fast,1,udp,big.lab,1,28.56,NOERROR,300,12
+fast,2,udp,big.lab,1,28.07,NOERROR,300,12
+fast,3,udp,big.lab,1,31.43,NOERROR,300,12
+wifi,1,udp,big.lab,1,70.84,NOERROR,300,12
+wifi,2,udp,big.lab,1,71.94,NOERROR,300,12
+wifi,3,udp,big.lab,1,72.68,NOERROR,300,12
+cellular,1,udp,big.lab,1,207.45,NOERROR,300,12
+cellular,2,udp,big.lab,1,203.74,NOERROR,300,12
+cellular,3,udp,big.lab,1,209.17,NOERROR,300,12
