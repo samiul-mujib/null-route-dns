@@ -157,7 +157,7 @@ Tool: ChatGPT
 
 * **Purpose:** develop and submit my project scripts and experiment outputs
 * **Material used:** the project code, network simulation tests, and experiment results
-* **Where it was used:** `resolver/logger.py`, `tests/client.py`, `scripts/run\_all.sh`, `scripts/plot.py`, and the result CSVs and charts
+* **Where it was used:** `resolver/logger.py`, `tests/client.py`, `scripts/run\_all.sh`, `scripts/plot.py` (later replaced by `make_graphs.py`), and the result CSVs
 * **Our own work:** I completed the thread-safe logger, multi-name/parallel DNS client, network simulation testing, experiment runner, plotting script, and result outputs. ChatGPT helped with guidance during the Git workflow; the implementation and project work were completed and checked by me.
 * **How I checked it:** I ran the project tests and experiments and reviewed the resulting outputs.
 
