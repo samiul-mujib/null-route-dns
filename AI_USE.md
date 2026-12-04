@@ -4,7 +4,7 @@ We used AI as a helper for planning, debugging and writing, not as a
 replacement for our own work. The main resolver modules were written by our
 team, and all decisions, testing, experiments and the demo were done by us.
 Every piece of AI output was read, run or tested by a team member before it
-went into the project. The conversations are submitted with this file.
+went into the project.
 
 ## Sami
 
