@@ -2,7 +2,7 @@
 # run_all.sh - Bradley (fixes by Sami, Nov 26)
 # Runs our DNS experiments 3 times under each network condition.
 #
-#   ./scripts/run_all.sh              -> fast, wifi, cellular, 3 runs each (~15 min)
+#   ./scripts/run_all.sh              -> fast, wifi, cellular, 3 runs each (~15 - 25 min)
 #   ./scripts/run_all.sh wifi 1       -> just wifi, 1 run (quick try)
 #
 # Everything goes into a new folder like results/1126-1530/ so old results

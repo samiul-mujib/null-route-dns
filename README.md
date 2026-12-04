@@ -8,13 +8,28 @@ runs out, asks our own Unbound server (plain DNS or DNS over TLS), switches to
 TCP when a reply is too big, and throws away fake replies. If Unbound is down,
 it can answer with a recently expired answer instead of failing (our extension).
 
+## Software we used
+
+Tested on Windows 11 with Docker Desktop (WSL2) and Git Bash. Python versions are
+pinned in `requirements.txt`. We didn't copy any code samples, datasets or images;
+the only packet captures are our own, recorded inside the lab during the demo.
+
+| Name | Version | License | Used for |
+| --- | --- | --- | --- |
+| Python (container image) | 3.12-slim | PSF | resolver and fake server containers |
+| dnspython | 2.7.0 | ISC | building/parsing DNS messages, TCP and DoT queries |
+| pytest | 8.3.3 | MIT | unit tests |
+| matplotlib | any recent | PSF-based | graphs (`make_graphs.py`) |
+| Unbound + OpenSSL | from Alpine 3.20 | BSD-3-Clause / Apache-2.0 | lab DNS server, DoT certificate |
+| nicolaka/netshoot | latest | Apache-2.0 | tc/netem, dig, tcpdump |
+
 ## Setup (do this once)
 
 You need:
 
 * Docker Desktop (on Windows it sets up WSL2 for you, restart when it asks)
 * Git
-* Python 3.11 or newer, then run `pip install dnspython pytest`
+* Python 3.11 or newer, then run `pip install dnspython pytest matplotlib`
 * dig (already on Mac/Linux, Windows people can use the netem container, see below)
 
 ## Starting the lab
@@ -32,8 +47,8 @@ dig @127.0.0.1 -p 5300 test.lab                               # Mac/Linux
 docker compose exec netem dig @172.28.0.20 -p 5353 test.lab   # Windows (works for everyone)
 ```
 
-You should get `test.lab. 300 IN A 10.0.0.1`. If you run it again it should be
-faster because it comes from our cache.
+You should get `test.lab. 300 IN A 10.0.0.1`. If you run it again the TTL is
+below 300, which means the answer came from our cache.
 
 Ports: on your laptop the resolver is on **5300** (5353 is often taken by mDNS
 on Windows). Inside the Docker network it's still 5353.
@@ -82,7 +97,7 @@ Windows: run the .sh scripts from Git Bash.
 ## Running the experiments
 
 ```bash
-./scripts/run_all.sh              # everything, about 25-30 min
+./scripts/run_all.sh              # everything, about 15-25 min
 ./scripts/run_all.sh wifi 1       # one condition, one run (quick try)
 ```
 
@@ -102,8 +117,38 @@ cellular), then E6 (fake replies) once at the end. Results go to a new folder
 
 Our final results are in `results/1128-0035/`.
 
-Tip: TTL 300 in a result means the answer came from Unbound (cache miss), a
-lower TTL means it came from our cache.
+Tip: TTL 300 in a result means the answer came from Unbound (cache miss), a lower TTL means it came from our cache.
+
+## Making the graphs and tables
+
+```bash
+python scripts/make_graphs.py results/1128-0035
+```
+
+This reads the CSVs and logs of one run and saves to `results/1128-0035/graphs/`:
+
+* `e1_cache.png` - cache miss vs hit under each network condition
+* `e4_udp_vs_dot.png` - plain DNS vs DNS over TLS
+* `summary.md` - every table and number from the Results section of our report
+
+Run it on a new results folder to make graphs for your own run.
+
+
+## Demo
+
+```bash
+./scripts/demo.sh        # all 6 steps, press Enter to go on
+./scripts/demo.sh 4      # only one step
+```
+
+Shows the cache, TCP fallback, DNS over TLS, fake replies rejected, plain vs
+DoT timing on a WiFi-like link, and the stale answer during an outage.
+
+## Other files
+
+* `report/` - our final report (PDF)
+* `TEST_LOG.md` - issues we found while testing and how we fixed them
+* `AI_USE.md` - how we used AI in this project and how we checked it
 
 ## Test names in our zone (lab/unbound.conf)
 
@@ -117,7 +162,8 @@ lower TTL means it came from our cache.
 
 * Sami - `listener.py`, `main.py`, `config.py` (UDP/TCP listener, the lookup flow,
   putting everything together), repo and lab setup, `check_all.py`,
-  `test_validate.py`, fixes to `run_all.sh` / `client.py`, E6 setup
+  `test_validate.py`, fixes to `run_all.sh` / `client.py`, E6 setup, test log,
+  final experiment runs, demo (`demo.sh` and the video)
 * Zoya - `cache.py` (TTL expiry, thread lock, stale answers for the extension),
   `test_cache.py`
 * Ugo - `upstream.py` (UDP, TCP fallback, DNS over TLS with certificate check),
