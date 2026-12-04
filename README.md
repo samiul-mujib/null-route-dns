@@ -37,9 +37,9 @@ You need:
 ```bash
 git clone https://github.com/samiul-mujib/null-route-dns.git
 cd null-route-dns
+./scripts/make_cert.sh          # makes the lab's DoT certificate (once)
 docker compose up -d --build
 ```
-
 Then check it works:
 
 ```bash

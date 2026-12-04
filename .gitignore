@@ -222,3 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .idea/
+
+# DoT lab certificate, made by scripts/make_cert.sh (never commit the key)
+lab/server.key
+lab/server.pem
